@@ -59,6 +59,7 @@ Problem_Summary/
 | --- | --- | --- |
 | [MS32008电机驱动-chain续接与只读步数机制.md](02-方案与设计/MS32008电机驱动-chain续接与只读步数机制.md) | 电机驱动 / I2C | 原实现每段运动都走"强停 → 断电 → 上电 → 写 7 个寄存器"，段间白停 30~65 ms。利用 `confLoad` 缓存组边界生效的特性实现**段间续接（chain）**，并新增 `MOTOR_GET_STEPS` 只读步数接口；另含 2P4W 与 4P5W 芯片操作差异、双电机并发电流过大的治理方案 |
 | [uboot_sdio2eth_and_net_upgrade.md](02-方案与设计/uboot_sdio2eth_and_net_upgrade.md) | U-Boot / SDIO / 网络 | 在 U-Boot 中实现最小 SDIO 客户端协议栈（CMD52/CMD53、CCCR/FBR），在 SDIO function 1 上跑 ESP32 devlink，把以太网帧转发到板载 PHY，从而在 U-Boot 阶段获得网口；配套 `up*` 命令支持 TFTP 网络升级。对应提交 `64dd9ae`（2026-11-06）与 `6cf4727`（2026-11-19） |
+| [I3C协议原理与选型总结.md](02-方案与设计/I3C协议原理与选型总结.md) | 总线协议 / I3C | I3C 原理全链路：开漏+推挽混合驱动、帧格式与 T-Bit（写从机/读主机、末字节 T=1）、线与 0 优先仲裁、IBI/二级主控/热接入三类反向请求、DAA（PID 48bit + BCR/DCR、ENTDAA 0x07、SETDASA/SETAASA）、CCC 体系、SDR/HDR 模式切换、与 I2C 共存的三道隔离墙；附 I2C/I3C/SPI 选型表、4 传感器穿戴场景、代价与 Linux `i3c` 子系统对应关系 |
 
 ---
 
@@ -94,4 +95,5 @@ Problem_Summary/
 | 驱动跨版本移植（5.10 → 4.9） | `atbm6463_WiFi驱动修复移植说明.md` |
 | 电机步进驱动 / I2C 寄存器时序 | `02-方案与设计/MS32008电机驱动-*.md` |
 | U-Boot 网口 / TFTP 升级 | `02-方案与设计/uboot_sdio2eth_and_net_upgrade.md` |
+| I3C 原理 / T-Bit / DAA / IBI / 总线选型 | `02-方案与设计/I3C协议原理与选型总结.md` |
 | Agent 工作流 / MCP / 串口自动化 | `03-方法与工具/` 两篇 |
