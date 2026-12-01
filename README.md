@@ -20,6 +20,7 @@ Problem_Summary/
 │   └── emmc_hs200_sample_tunning/  # eMMC HS200 采样点标定（含评审稿 docx）
 ├── 02-方案与设计/               # 机制设计、功能实现说明
 ├── 03-方法与工具/               # 工程方法论、Agent / 调试工具链
+│   └── modelwharf/              # 本地网关：手册 + Linux 实做记录 + 启动脚本
 ├── 04-归纳总结/                 # 原理/机制类归纳（非单一问题的横向总结）
 └── README.md
 ```
@@ -86,6 +87,7 @@ Problem_Summary/
 | [SDK工程拆解与Agent化设计_v2.md](03-方法与工具/SDK工程拆解与Agent化设计_v2.md) | 把 SDK 工程转成可复现、可追溯、可检索的知识资产：固定拆解维度、专职 Agent 分工、执行状态机与阶段门、llm-wiki 知识层、结构化输出契约与质量验收。同时作为 Agent 可执行规范（MUST / SHOULD / MAY 约定） |
 | [qserial-codebuddy-autodebug-deployment.md](03-方法与工具/qserial-codebuddy-autodebug-deployment.md) | 「CodeBuddy → QSerial MCP(SSE) → 串口/SSH/TFTP/截图 → 板卡」自主调试闭环的部署现状：拓扑、组件版本、关键配置、实时状态核查、日常健康检查与待处理项 |
 | [MinerU_功能介绍与搭建指南.md](03-方法与工具/MinerU_功能介绍与搭建指南.md) | MinerU 4.x 文档解析工具的选型与落地：多格式输入（PDF/图片/Office）、四档解析质量（Tier）、输出格式与使用方式（CLI/WebUI/API/SDK）、环境要求（Python 3.11–3.14、显存/内存基线）、三种搭建路径（pip/uv、源码、Docker+NVIDIA）、模型下载与 `MINERU_MODEL_SOURCE=local` 离线配置、3.x→4.x 破坏性 API 变更提醒；附常见问题与官方链接。可作为 IC-Lib 文档入库（`01_mineru.md`）链路的工具侧参考 |
+| [modelwharf/](03-方法与工具/modelwharf/README.md) | 本地 AI 网关专题（4 份文件）：把 Trae 积分经 `127.0.0.1:8317` 暴露为 OpenAI/Anthropic 兼容 API 供 Claude Code / CodeBuddy 使用。索引页汇总三份材料关系、7 项完成标准（5 达成 / 插件接管待验证 / 自启未配）、5 条关键决策（网关留 Linux、原生模块源码编译、伪造 `APPDATA` 导入凭证、模型统一 Flash、绕代理）与 P1–P16 归组；内含 Windows 操作手册、Linux 实做记录（v1.2）与幂等启动脚本 |
 
 ---
 
@@ -129,4 +131,6 @@ Problem_Summary/
 | UART 中断丢失、overrun、FIFO 水位、字符超时 | `04-归纳总结/串口日志与接收中断机制.md` |
 | 中断绑核 / irqbalance / smp_affinity / RSS / NUMA | `04-归纳总结/cpu-interrupt-irq-affinity.md` |
 | PDF/扫描件解析、OCR、文档入库（MinerU） | `03-方法与工具/MinerU_功能介绍与搭建指南.md` |
+| modelwharf / 本地网关 / Trae 积分 / Claude Code 接入 | `03-方法与工具/modelwharf/README.md` |
+| 网关排障：glibc、原生模块、DSML、tool_use、账号冷却 | `03-方法与工具/modelwharf/README.md` |
 | Agent 工作流 / MCP / 串口自动化 | `03-方法与工具/` 前两篇 |
