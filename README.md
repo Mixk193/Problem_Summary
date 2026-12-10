@@ -19,7 +19,8 @@ Problem_Summary/
 │   ├── atbm6463-wifi/           # ATBM6463 WiFi(SDIO) 系列
 │   ├── emmc_hs200_sample_tunning/  # eMMC HS200 采样点标定（含评审稿 docx）
 │   ├── mtd-nor/                 # SFC NOR 驱动：mtdX/mtdblockX 读取差异
-│   └── rtc-aov/                 # AOV 场景 RTC 闹钟校正（STR 睡死）
+│   ├── rtc-aov/                 # AOV 场景 RTC 闹钟校正（STR 睡死）
+│   └── bsp-cases/               # 君正平台 BSP 案例库（论坛 / 钉钉来源，11 篇）
 ├── 02-方案与设计/               # 机制设计、功能实现说明
 ├── 03-方法与工具/               # 工程方法论、Agent / 调试工具链
 │   └── modelwharf/              # 本地网关：手册 + Linux 实做记录 + 启动脚本
@@ -86,6 +87,24 @@ Problem_Summary/
 | --- | --- | --- | --- |
 | [RTC-AOV闹钟校正修改说明.md](01-问题定位与修复/rtc-aov/RTC-AOV闹钟校正修改说明.md) | 2026-12-04 | AOV 模式偶发进 STR 后再也无法唤醒（只能看门狗/断电），即"睡死"：闹钟在 `lotus_rtc_suspend()`（`suspend_late`）已写好，但到真正掉电的 `xmorca_dismmu_jump()` 之间还夹着 `disable_cache` / `flush_cache_all` / `wait_ddr_idle` / `dump_reg` 等耗时操作，把闹钟余量吃光 | **已修复**：新增 `lotus_rtc_aov_check_alarmtime()`（`rtc-lotus.c +42`），在最后一跳**之前**检查——闹钟将在 30 ms 内到期或已过期，就推后一个完整周期。改动 3 文件：新增 `include/linux/lotus/rtc.h`，`rtc-lotus.c` / `pm.c` 各 `+1` 行 include、`pm.c` 另 `+1` 行调用；5.10 额外删本地 `extern dump_rtc_reg()`。调用点必须在 `xmorca_dismmu_jump()` 前，之后 MMU 已清、`ioremap` 映射不可用 |
 
+### BSP 案例库（君正平台，外部来源）
+
+来自 `IC-Lib/bsp-wiki/bsp-cases`（君正官方论坛文章 + 钉钉对话沉淀），原始文件名为 `CASE-<平台>-<域>-<日期>-<hash>.md`，已按内容重命名为「平台_域_问题_处置」。均保留完整结构：背景与适用范围 / 问题现象 / 环境与版本 / 复现步骤 / 关键日志 / 根因分析 / 解决方案 / 验证结果 / 经验规则。
+
+| 文档 | 平台 / 域 | 现象 → 根因 → 处置 |
+| --- | --- | --- |
+| [GK7206_UPDATE_MODE改接sensor同步脚导致上电卡死.md](01-问题定位与修复/bsp-cases/GK7206_UPDATE_MODE改接sensor同步脚导致上电卡死.md) | GK7206 / boot | 硬件改版把 `UPDATE_MODE`（启动模式选择脚）接到 sensor 同步信号，上电阶段被拉低 → 启动模式判断出错、流程卡死。sensor 同步脚启动时为高、启动完成后变低且受软件控制，不能当稳定 strap 电平。处置：该脚加**外部上拉电阻**，软件不再依赖其上电电平做启动模式判断 |
+| [Ingenic_Flash_IBL单块写保护使用说明.md](01-问题定位与修复/bsp-cases/Ingenic_Flash_IBL单块写保护使用说明.md) | Ingenic / flash | IBL（Individual Block Lock）单块写保护的使用要点。`lock` 失败先查 64 KiB 对齐（地址/长度）、地址范围、JEDEC ID 是否入驱动参数表、WPS 与 WP# 状态；命令返回成功但实际仍可写时，必须用 `sfc_ioctl -D /dev/ingenic_sfc0 read lock_status` 复验并做一次实际写/擦。驱动默认 SR3 bit2 为 WPS 位（掉电不丢），上电 WPS=1 即全片写保护，读写前需解锁 |
+| [Ingenic_ISP_画面偏红偏紫_IRCUT与多原因定位.md](01-问题定位与修复/bsp-cases/Ingenic_ISP_画面偏红偏紫_IRCUT与多原因定位.md) | Ingenic / ISP | 偏色先拆光学链路：白天 IR-CUT 红片滤近红外、夜间白片放行更多光，滤片状态不对会改变进入 Sensor 的光谱 → R/G/B 响应比例变化 → 偏红 / 偏紫 / AWB 不稳。工程上先确认实际光学状态、软件目标与机械位置是否一致、ISP Profile 是否匹配该状态，**不要先动 ISP 参数** |
+| [T32Pro_Audio_AOV唤醒后音频驱动加载卡死与无法取流.md](01-问题定位与修复/bsp-cases/T32Pro_Audio_AOV唤醒后音频驱动加载卡死与无法取流.md) | T32Pro / audio | AOV 唤醒后音频驱动加载卡死且取不到流，三处逻辑叠加：①休眠清掉 CPM 寄存器但内存 `clk->source->rate` 仍是旧值，唤醒后 `clk_set_rate` 因"目标==缓存"直接返回，AIC 时钟没重配；②唤醒流程未恢复音频依赖的 PDMA；③录/放路径重复使能 clk，引用计数虚高致二次加载跳过硬件使能。处置：强制重配 AIC 时钟、唤醒补 PDMA 恢复、移除重复 clk 使能 |
+| [T32VN_Sensor_SC3336P开机偶发ID读错_需先streamon再读.md](01-问题定位与修复/bsp-cases/T32VN_Sensor_SC3336P开机偶发ID读错_需先streamon再读.md) | T32VN / sensor | SC 系列 ID 寄存器 `0x3107/0x3108` 不能上电直读，原厂要求 `stream on → 延时≥5ms → 读 ID → stream off`。原实现未进正确读取窗口，低字节偶发采到 `0x9c40`/`0x9c48`，ID 校验失败后初始化序列加载异常，表现为偶发不启动。SC3336P 期望 ID 为 `0x9c41`（SC2336P 为 `0x9b3a`） |
+| [T33_Clock_录音16k改48k后声音异常_CPU与DDR频率组合.md](01-问题定位与修复/bsp-cases/T33_Clock_录音16k改48k后声音异常_CPU与DDR频率组合.md) | T33 / clock | 16k 改 48k 后录音声音异常，与 CPU/DDR 频率组合强相关：891/700 正常，950/650 可复现。根因在音频采样时钟（PLL/分频）于该频率组合下配置异常，常被误判为音频驱动或 codec 问题。**具体音频时钟/PLL 分频机制原文未给出，待音频/BSP 经办人补充** |
+| [T33_ISP_画面亮度闪烁_AE层面排查思路.md](01-问题定位与修复/bsp-cases/T33_ISP_画面亮度闪烁_AE层面排查思路.md) | T33 / ISP | 按现象分两类：**AE 在反复调节**（切 Manual 后闪烁消失）→ 查曝光表模式（不支持半行曝光）、驱动传入 VTS/FPS 与抗频闪不匹配、gain 表精度不足、收敛步长/速度上限过大、双摄隔帧生效与 `expo_fs`、高增益段 again 上限与 gain 表档位不一致、高分辨率带宽不足；**AE 算得对但驱动没执行**（luma/增益无跳变而画面仍闪）→ 查 sensor 增益表、上限、隔帧生效与寄存器写入时机。先切 Manual 定性 |
+| [T33_Power_AOV双摄休眠唤醒后次摄无流_顶层宽高未切换.md](01-问题定位与修复/bsp-cases/T33_Power_AOV双摄休眠唤醒后次摄无流_顶层宽高未切换.md) | T33 / power | AOV 休眠唤醒后只有次摄取不到流：唤醒阶段顶层（top layer）宽高仍沿用主摄，通道上下文与实际 Sensor 输出不匹配。常被误判为 Sensor 驱动或供电问题。处置：唤醒/切流逻辑把顶层宽高切到次摄；验证需覆盖单/双摄、直通/非直通、主/次摄 |
+| [T33_SDIO_大容量SD卡格式化慢_discard_max_bytes过小.md](01-问题定位与修复/bsp-cases/T33_SDIO_大容量SD卡格式化慢_discard_max_bytes过小.md) | T33 / SDIO | 512G 卡 `discard_max_bytes` 异常小，一次大范围 trim 被拆成海量小段，系统调用与下层 IO 次数暴涨、耗时激增甚至超时。该值源自 `max_discard`，由 sdhci default 超时 + erase 扇区时间算出，对大容量卡得过小值。处置：改用卡的实际 erase size 决定 `max_discard`，并配合擦除等待超时（≈6 s）确认擦除完整完成 |
+| [T33_Sensor_AOV双摄拼接resume断流_streamon重复执行.md](01-问题定位与修复/bsp-cases/T33_Sensor_AOV双摄拼接resume断流_streamon重复执行.md) | T33 / sensor | 双摄拼接 resume 后断流：唤醒恢复流程把 Sensor 的 `streamon`/`streamoff` 各执行了两次，出流状态机异常。易与拼接算法、sensor 驱动混淆。处置：唤醒路径改为各执行一次；应用层可用 `oneshottick` 兜底；多台长时间挂机验证 |
+| [T33_USB_Linux3.10_USB4G模组软重启后连接失败_RXURB回收修复.md](01-问题定位与修复/bsp-cases/T33_USB_Linux3.10_USB4G模组软重启后连接失败_RXURB回收修复.md) | T33 / USB | 模组软重启触发 USB 断开，`rxq` 中未处理完的 skb 对应 URB 被 unlink 后状态为 -131（ECONNRESET），kernel 3.10 实现下该状态 URB 无法完成终止回收，`usbnet_terminate_urbs` 阻塞于等待事件 → usb0 及资源未释放，再次接入概率性连接失败。处置：把 `dev->rxq` 的 URB unlink 改为同步处理；临时规避 `ifconfig usb0 down` |
+
 ---
 
 ## 02 方案与设计
@@ -149,6 +168,13 @@ Problem_Summary/
 | eMMC / HS200 / 采样点 / 温度漂移 / retune | `01-.../emmc_hs200_sample_tunning/` |
 | `/dev/mtdX` vs `/dev/mtdblockX`、`sfc_read` 大块读报错、解密缓冲 1024 | `01-.../mtd-nor/MTD设备节点读取差异与大块读报错分析.md` |
 | RTC 闹钟 / AOV / STR 睡死 / 休眠唤醒异常 | `01-.../rtc-aov/RTC-AOV闹钟校正修改说明.md` |
+| 君正 T32/T33/GK7206 BSP 案例总览（AE 闪烁、AOV 断流、SD 卡 trim、USB 4G、IBL 写保护） | `01-.../bsp-cases/` 全部 11 篇 |
+| sensor ID 读取时序 / SC3336P / 先 stream on 再读 `0x3107` | `01-.../bsp-cases/T32VN_Sensor_*.md` |
+| AOV 唤醒后断流 / 双摄 / `streamon` 重复 / 顶层宽高未切换 | `01-.../bsp-cases/T33_Power_*.md`、`T33_Sensor_AOV*.md` |
+| 画面偏红偏紫 / IRCUT 滤片状态 / AWB | `01-.../bsp-cases/Ingenic_ISP_*.md` |
+| 音频时钟 / `clk_set_rate` 缓存误判 / PDMA 恢复 / clk 引用计数 | `01-.../bsp-cases/T32Pro_Audio_*.md`、`T33_Clock_*.md` |
+| IBL 单块写保护 / `sfc_ioctl` / WPS | `01-.../bsp-cases/Ingenic_Flash_*.md` |
+| 启动模式 strap 脚 / `UPDATE_MODE` / 上电卡死 | `01-.../bsp-cases/GK7206_UPDATE_MODE*.md` |
 | U-Boot 升级通道 / `up*` 命令 / SD 自动升级 / mmcboot 救砖 | `04-归纳总结/U-Boot升级机制说明.md` |
 | 安全启动 / SecureBoot / OTP / 安全镜像 / `sec_file` | `04-归纳总结/U-Boot安全启动说明.md` |
 | 串口打印慢 / CPU 占用 / printk 卡顿 | `04-归纳总结/串口日志与接收中断机制.md` |
