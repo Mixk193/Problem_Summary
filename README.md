@@ -17,7 +17,9 @@
 Problem_Summary/
 ├── 01-问题定位与修复/           # 故障排查与修复记录（按问题域分子目录）
 │   ├── atbm6463-wifi/           # ATBM6463 WiFi(SDIO) 系列
-│   └── emmc_hs200_sample_tunning/  # eMMC HS200 采样点标定（含评审稿 docx）
+│   ├── emmc_hs200_sample_tunning/  # eMMC HS200 采样点标定（含评审稿 docx）
+│   ├── mtd-nor/                 # SFC NOR 驱动：mtdX/mtdblockX 读取差异
+│   └── rtc-aov/                 # AOV 场景 RTC 闹钟校正（STR 睡死）
 ├── 02-方案与设计/               # 机制设计、功能实现说明
 ├── 03-方法与工具/               # 工程方法论、Agent / 调试工具链
 │   └── modelwharf/              # 本地网关：手册 + Linux 实做记录 + 启动脚本
@@ -68,6 +70,22 @@ Problem_Summary/
 
 > 归类说明：该目录放在 `01` 下是因为它由现场 eMMC 不稳定现象驱动；文档本体是设计规格，评审通过、进入实现后可考虑迁到 `02-方案与设计`。
 
+### SFC NOR（MTD）系列
+
+平台与版本基线：GK7206 / XM7206V11A（xmorca），Linux 4.9.y，`ingenic_sfc_v2` SFC NOR 驱动，`CONFIG_SECURE_BOOT=y`，SPI NOR 16M（`app` / `app2` 分区）。
+
+| 文档 | 记录时间 | 覆盖问题 | 结论 / 状态 |
+| --- | --- | --- | --- |
+| [MTD设备节点读取差异与大块读报错分析.md](01-问题定位与修复/mtd-nor/MTD设备节点读取差异与大块读报错分析.md) | 2026-12-04 | `/dev/mtdX` 大块读打印 `sfc_read: read size is too big`，而 `/dev/mtdblockX` 同长度读正常 | **已定位（纯分析，未改代码）**：两者最终都到 `sfc_read()`，但 mtdchar 按用户 `len` 直读、mtdblock 恒按 512B 扇区且有 `erasesize` 缓存（命中不调 `sfc_read()`）。报错根因是解密缓冲 `g_datasrc` 为 `kmalloc(1024)`、`src[1024]` 仅作 `sizeof` 标尺，故走解密路径的读硬上限 1024B。另有关键分支：从分区首地址大块读会命中升级判据置 `app_upd_flag`（粘滞全局标志），从中间偏移读才落报错。规避：512B 粒度读明文，或从分区首地址读镜像 |
+
+### RTC / AOV 系列
+
+平台与版本基线：GK7206 / xmorca，Linux 4.9.y（`linux-5.10.y` 同构），AOV（Always On Video）+ STR 休眠，RTC 两级闹钟匹配寄存器（`RTC_MR_10MS/S/M/H`）。
+
+| 文档 | 记录时间 | 覆盖问题 | 结论 / 状态 |
+| --- | --- | --- | --- |
+| [RTC-AOV闹钟校正修改说明.md](01-问题定位与修复/rtc-aov/RTC-AOV闹钟校正修改说明.md) | 2026-12-04 | AOV 模式偶发进 STR 后再也无法唤醒（只能看门狗/断电），即"睡死"：闹钟在 `lotus_rtc_suspend()`（`suspend_late`）已写好，但到真正掉电的 `xmorca_dismmu_jump()` 之间还夹着 `disable_cache` / `flush_cache_all` / `wait_ddr_idle` / `dump_reg` 等耗时操作，把闹钟余量吃光 | **已修复**：新增 `lotus_rtc_aov_check_alarmtime()`（`rtc-lotus.c +42`），在最后一跳**之前**检查——闹钟将在 30 ms 内到期或已过期，就推后一个完整周期。改动 3 文件：新增 `include/linux/lotus/rtc.h`，`rtc-lotus.c` / `pm.c` 各 `+1` 行 include、`pm.c` 另 `+1` 行调用；5.10 额外删本地 `extern dump_rtc_reg()`。调用点必须在 `xmorca_dismmu_jump()` 前，之后 MMU 已清、`ioremap` 映射不可用 |
+
 ---
 
 ## 02 方案与设计
@@ -99,6 +117,8 @@ Problem_Summary/
 | --- | --- | --- |
 | [串口日志与接收中断机制.md](04-归纳总结/串口日志与接收中断机制.md) | UART / TTY / printk | 两件事一条线：**打印的代价**与**接收的时序**。①打印：内核 console 路径在 printk 调用者上下文里逐字节忙等 `LSR.THRE`、持 console 锁，115200 8N1 下单字节约 86.8 µs，10 KB/s 日志≈89% 单核；用户态 tty 路径走 THRE 中断/DMA，进程睡眠不占核；5.10+ 无锁环形缓冲与 6.x 控制台 kthread 只是把开销换形式，不是消除。②接收：16550 三个触发源（线路状态 > 水位 > 字符超时 3.5~4 个字符时间≈300~350 µs），FIFO 水位 1/4/8/14 与中断频率换算表，IIR 编码与"必须读 RBR 到低于水位"的易错点，硬中断五步（`serial8250_interrupt` → `handle_irq` → `rx_chars` 上限 256 → `tty_flip_buffer_push` → workqueue `flush_to_ldisc`）与分两层的原因，三处丢字节位置（FIFO 溢出 / flip buffer / n_tty 读缓冲），附现场观测命令、调优清单与寄存器速查 |
 | [cpu-interrupt-irq-affinity.md](04-归纳总结/cpu-interrupt-irq-affinity.md) | 中断 / 调度 / 性能调优 | 中断从"怎么被接住"到"由哪个核接"：中断分类与处理链路、上半部/下半部；IRQ affinity 的 `smp_affinity`（hex 掩码）与 `smp_affinity_list`（CPU 列表）区别、多队列前提（RSS/`combined` 通道数）；典型换绑场景（CPU0 被打爆、降抖动、NUMA 局部性、VFIO 直通）；8 核 + 4 队列网卡的完整实操（定位 irq 号 → 确认队列/NUMA → 停 irqbalance → 逐核绑定 → `watch` 看增量验证 → systemd 持久化 → 回滚）；7 条常见坑（掩码写错、只认累计值、瓶颈其实在 RPS/ksoftirqd、重启后 IRQ 号漂移等）与速查表 |
+| [U-Boot升级机制说明.md](04-归纳总结/U-Boot升级机制说明.md) | U-Boot / 升级烧录 | 4 条互不依赖的升级通道：①`upa/upk/upf/upb/upc/upm/ups/upe` 命令行单分区/整包；②SD/USB 自动升级（`REG_SYS_BOOT6==0x444f574e` 或 `SYS_STAT.bit2`）；③应用请求的 SD 升级（`sysflg` 里 appinfo 带 `0x3002`）；④复位键维护脚本 `mmcboot`（救砖）。数据源统一 SD-FAT 或 TFTP，写入统一 SPI NOR 物理分区（`partitions[]`）；附 `cmd_meari_smb.c` / `main.c` 代码地图、`main_loop()` 钩子时序与 bootcmd 生成 |
+| [U-Boot安全启动说明.md](04-归纳总结/U-Boot安全启动说明.md) | U-Boot / 安全启动 | 先分清两层：①芯片 BootROM 用 OTP 公钥哈希 + 安全启动控制位验证 U-Boot 安全镜像（key 区 / params 区 / auxcode / boot code 区签名 + 可选 AES），信任根在此；②U-Boot 自己加载内核时只用 `sec_file` magic + AES 解密，**不做签名校验**。含 448K boot 分区逐段布局（`create_secure_boot_v4.sh:93-263`）、出包与验签链路、官方手册 V1.2 与仓库代码的合并对照 |
 
 ---
 
@@ -127,6 +147,10 @@ Problem_Summary/
 | U-Boot 网口 / TFTP 升级 | `02-方案与设计/uboot_sdio2eth_and_net_upgrade.md` |
 | I3C 原理 / T-Bit / DAA / IBI / 总线选型 | `02-方案与设计/I3C协议原理与选型总结.md` |
 | eMMC / HS200 / 采样点 / 温度漂移 / retune | `01-.../emmc_hs200_sample_tunning/` |
+| `/dev/mtdX` vs `/dev/mtdblockX`、`sfc_read` 大块读报错、解密缓冲 1024 | `01-.../mtd-nor/MTD设备节点读取差异与大块读报错分析.md` |
+| RTC 闹钟 / AOV / STR 睡死 / 休眠唤醒异常 | `01-.../rtc-aov/RTC-AOV闹钟校正修改说明.md` |
+| U-Boot 升级通道 / `up*` 命令 / SD 自动升级 / mmcboot 救砖 | `04-归纳总结/U-Boot升级机制说明.md` |
+| 安全启动 / SecureBoot / OTP / 安全镜像 / `sec_file` | `04-归纳总结/U-Boot安全启动说明.md` |
 | 串口打印慢 / CPU 占用 / printk 卡顿 | `04-归纳总结/串口日志与接收中断机制.md` |
 | UART 中断丢失、overrun、FIFO 水位、字符超时 | `04-归纳总结/串口日志与接收中断机制.md` |
 | 中断绑核 / irqbalance / smp_affinity / RSS / NUMA | `04-归纳总结/cpu-interrupt-irq-affinity.md` |
