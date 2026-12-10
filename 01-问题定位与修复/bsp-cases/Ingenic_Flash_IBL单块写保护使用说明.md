@@ -1,8 +1,5 @@
 ---
 title: Flash IBL 单块写保护使用说明
-source: https://forum.ingenic.com/article-detail/id-118
-final_url: https://forum.ingenic.com/article-detail/id-118
-captured_at: '2026-12-09 09:45:57'
 platform: ingenic
 device_class: flash
 tags:
@@ -11,13 +8,10 @@ tags:
 - 写保护
 status: published
 generator: capture
-published_at: '2026-12-09 09:45:57'
 ---
 
 # Flash IBL 单块写保护使用说明
 
-> 来源：https://forum.ingenic.com/article-detail/id-118
-> 抓取时间：2026-12-09 09:45:57
 > 平台：ingenic / 器件类别：flash
 
 

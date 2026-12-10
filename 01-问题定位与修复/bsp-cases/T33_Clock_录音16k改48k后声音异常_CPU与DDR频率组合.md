@@ -1,20 +1,14 @@
 ---
 title: T33-录音异常（16k 改 48k 后声音异常）：特定 CPU/DDR 频率组合的时钟问题
-source: https://forum.ingenic.com/article-detail/id-97
-final_url: https://forum.ingenic.com/article-detail/id-97
-captured_at: '2026-12-09 14:20:05'
 platform: t33
 device_class: clock
 tags: []
 status: published
 generator: capture
-published_at: '2026-12-09 14:20:05'
 ---
 
 # T33-录音异常（16k 改 48k 后声音异常）：特定 CPU/DDR 频率组合的时钟问题
 
-> 来源：https://forum.ingenic.com/article-detail/id-97
-> 抓取时间：2026-12-09 14:19:32
 > 平台：t33 / 器件类别：clock
 
 ## 1. 背景与适用范围

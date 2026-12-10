@@ -1,20 +1,14 @@
 ---
 title: T33-AOV 双摄拼接 resume 断流：Sensor 休眠唤醒 streamon/off 重复执行
-source: https://forum.ingenic.com/article-detail/id-96
-final_url: https://forum.ingenic.com/article-detail/id-96
-captured_at: '2026-12-09 14:20:59'
 platform: t33
 device_class: sensor
 tags: []
 status: published
 generator: capture
-published_at: '2026-12-09 14:20:59'
 ---
 
 # T33-AOV 双摄拼接 resume 断流：Sensor 休眠唤醒 streamon/off 重复执行
 
-> 来源：https://forum.ingenic.com/article-detail/id-96
-> 抓取时间：2026-12-09 14:20:47
 > 平台：t33 / 器件类别：sensor
 
 ## 1. 背景与适用范围

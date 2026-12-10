@@ -1,20 +1,14 @@
 ---
 title: T33-AOV 双摄休眠唤醒后次摄取不到流：唤醒时把顶层宽高切到次摄
-source: https://forum.ingenic.com/article-detail/id-90
-final_url: https://forum.ingenic.com/article-detail/id-90
-captured_at: '2026-12-09 13:51:39'
 platform: t33
 device_class: power
 tags: []
 status: published
 generator: capture
-published_at: '2026-12-09 13:51:39'
 ---
 
 # T33-AOV 双摄休眠唤醒后次摄取不到流：唤醒时把顶层宽高切到次摄
 
-> 来源：https://forum.ingenic.com/article-detail/id-90
-> 抓取时间：2026-12-09 13:51:27
 > 平台：t33 / 器件类别：power
 
 ## 1. 背景与适用范围

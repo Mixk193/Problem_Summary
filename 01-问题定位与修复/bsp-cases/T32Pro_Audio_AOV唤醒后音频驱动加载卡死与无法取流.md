@@ -1,20 +1,14 @@
 ---
 title: T32Pro-AOV 唤醒后音频驱动加载卡死及无法取流的排查与修复
-source: https://forum.ingenic.com/article-detail/id-103
-final_url: https://forum.ingenic.com/article-detail/id-103
-captured_at: '2026-12-09 14:25:46'
 platform: t32
 device_class: audio
 tags: []
 status: published
 generator: capture
-published_at: '2026-12-09 14:25:46'
 ---
 
 # T32Pro-AOV 唤醒后音频驱动加载卡死及无法取流的排查与修复
 
-> 来源：https://forum.ingenic.com/article-detail/id-103
-> 抓取时间：2026-12-09 14:25:16
 > 平台：t32 / 器件类别：audio
 
 ## 1. 背景与适用范围

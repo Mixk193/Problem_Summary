@@ -1,8 +1,5 @@
 ---
 title: 常见画面亮度闪烁，AE 层面排查思路
-source: https://forum.ingenic.com/article-detail/id-152
-final_url: https://forum.ingenic.com/article-detail/id-152
-captured_at: '2026-12-09 09:44:24'
 platform: t33
 device_class: isp
 tags:
@@ -11,13 +8,10 @@ tags:
 - 闪烁
 status: published
 generator: capture
-published_at: '2026-12-09 09:44:24'
 ---
 
 # 常见画面亮度闪烁，AE 层面排查思路
 
-> 来源：https://forum.ingenic.com/article-detail/id-152
-> 抓取时间：2026-12-09 09:44:24
 > 平台：t33 / 器件类别：isp
 
 

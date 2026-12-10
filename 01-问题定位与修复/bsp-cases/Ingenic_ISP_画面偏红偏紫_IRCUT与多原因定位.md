@@ -1,20 +1,14 @@
 ---
 title: Camera 画面偏红、偏紫怎么查？——从 IRCUT 未切换到多原因定位
-source: https://forum.ingenic.com/article-detail/id-95
-final_url: https://forum.ingenic.com/article-detail/id-95
-captured_at: '2026-12-09 13:34:41'
 platform: ingenic
 device_class: isp
 tags: []
 status: published
 generator: capture
-published_at: '2026-12-09 13:34:41'
 ---
 
 # Camera 画面偏红、偏紫怎么查？——从 IRCUT 未切换到多原因定位
 
-> 来源：https://forum.ingenic.com/article-detail/id-95
-> 抓取时间：2026-12-09 13:34:41
 > 平台：ingenic / 器件类别：isp
 
 ## 1. 背景与适用范围

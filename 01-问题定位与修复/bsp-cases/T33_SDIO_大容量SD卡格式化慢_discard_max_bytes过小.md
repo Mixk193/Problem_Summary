@@ -1,20 +1,14 @@
 ---
 title: T33-大容量 SD 卡格式化慢：discard_max_bytes 过小导致 trim 被拆成海量小段
-source: https://forum.ingenic.com/article-detail/id-94
-final_url: https://forum.ingenic.com/article-detail/id-94
-captured_at: '2026-12-09 14:18:17'
 platform: t33
 device_class: sdio
 tags: []
 status: published
 generator: capture
-published_at: '2026-12-09 14:18:17'
 ---
 
 # T33-大容量 SD 卡格式化慢：discard_max_bytes 过小导致 trim 被拆成海量小段
 
-> 来源：https://forum.ingenic.com/article-detail/id-94
-> 抓取时间：2026-12-09 14:18:04
 > 平台：t33 / 器件类别：sdio
 
 ## 1. 背景与适用范围

@@ -1,7 +1,5 @@
 ---
 title: SC3336P 开机偶发 sensor ID 读错（需按原厂时序先 stream on 再读）
-source: 原厂文档《SC2336P 获取 sensor ID 方法》+ 现场排查记录
-captured_at: '2026-12-09 16:40:00'
 platform: t32vn
 device_class: sensor
 tags:
@@ -16,8 +14,6 @@ generator: manual
 
 # SC3336P 开机偶发 sensor ID 读错（需按原厂时序先 stream on 再读）
 
-> 来源：原厂文档《SC2336P 获取 sensor ID 方法》（2023-03-02）+ 现场排查记录
-> 整理时间：2026-12-09
 > 平台：t32vn / 器件类别：图像传感器
 
 ## 1. 背景与适用范围
@@ -112,8 +108,3 @@ load_init_sequence();
 - 出现“ID 单 bit 错”时，先核对该 sensor 的 ID 读取流程与上电时序，再怀疑 I2C 波形/硬件误码。
 - 低字节错误而高字节正常，是“读取窗口不对”的典型特征；原厂“只会错高字节”的经验不能直接套用。
 - 换 sensor 或改板时，把 ID 读取顺序、延时、期望 ID 写进驱动注释与点检表。
-
-## 9. 参考
-
-- 原厂文档：《SC2336P 获取 sensor ID 方法》，2023-03-02
-- 现场排查记录：T32VN + SC3336P 开机 ID 读错问题（2026-11）

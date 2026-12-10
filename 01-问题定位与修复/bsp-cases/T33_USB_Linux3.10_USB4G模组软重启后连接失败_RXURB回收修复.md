@@ -1,8 +1,5 @@
 ---
 title: T33-Linux 3.10 下 USB 4G 模组软重启后连接失败的 RX URB 回收修复
-source: https://forum.ingenic.com/article-detail/id-101
-final_url: https://forum.ingenic.com/article-detail/id-101
-captured_at: '2026-12-09 10:26:03'
 platform: t33
 device_class: usb
 tags:
@@ -11,13 +8,10 @@ tags:
 - urb
 status: published
 generator: capture
-published_at: '2026-12-09 10:26:03'
 ---
 
 # T33-Linux 3.10 下 USB 4G 模组软重启后连接失败的 RX URB 回收修复
 
-> 来源：https://forum.ingenic.com/article-detail/id-101
-> 抓取时间：2026-12-09 10:26:03
 > 平台：t33 / 器件类别：usb
 
 
